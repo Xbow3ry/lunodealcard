@@ -29,6 +29,7 @@ export interface TableProps {
   settings: Settings;
   runtime: RuntimeSettings;
   t: TFn;
+  phone: boolean;
   modalOpen: boolean;
   scores: number[];
   onRematch: (scores: number[]) => void;
@@ -230,6 +231,17 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
   const dealing = phase === 'dealing';
   const animating = !dealing && flights.length > 0;
   const humanOpen = !animating && phase !== 'dealing' && state.phase === 'active' && state.current === 0 && !state.reactions.length && !snap.paused;
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!props.phone || !rail || !humanOpen || state.drawnCardId === null) return;
+    const card = rail.querySelector(`[data-card-id="${state.drawnCardId}"]`);
+    if (!card) return;
+    const view = rail.getBoundingClientRect();
+    const rect = card.getBoundingClientRect();
+    if (rect.right > view.right - 8 || rect.left < view.left + 8) {
+      rail.scrollLeft += rect.left - view.left - (view.width - rect.width) / 2;
+    }
+  }, [props.phone, humanOpen, state.drawnCardId]);
   const humanActions = useMemo(() => humanOpen ? legalActions(state,0) : !dealing && !snap.paused && !animating && snap.jumpWindow ? jumpActions(state,0) : [], [state,humanOpen,dealing,snap.paused,animating,snap.jumpWindow]);
   const jump = !humanOpen && humanActions.find(a=>a.type==='play');
   const holdJump = jump && sel.stage !== 'idle' ? state.token : null;
@@ -273,6 +285,8 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
   const drag = useRef<{id: number | 'stock'; token: number} | null>(null);
   const touchDrag = useRef<TouchDrag | null>(null);
   const suppressTap = useRef(false);
+  const afterDrag = useRef(false);
+  const nextTap = useRef<{ pointer: number; x: number; y: number; button: HTMLButtonElement } | null>(null);
   const [heldCard,setHeldCard] = useState<{card:TouchDrag['card']; x:number; y:number; width:number} | null>(null);
   const base = { matchId: state.matchId, token: state.token, seat: 0 };
   const send = (a: Action, origin?:Rect) => ctrl.humanAction(a,origin);
@@ -323,6 +337,15 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
   const doPass = () => {
     if (canPass) send({ type: 'pass', ...base });
   };
+  const startPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    suppressTap.current = false;
+    if (!afterDrag.current || !event.isPrimary) return;
+    afterDrag.current = false;
+    const button = (event.target as Element).closest('button');
+    if (event.pointerType === 'touch' && button) {
+      nextTap.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, button };
+    }
+  };
   const startTouch = (event:React.PointerEvent<HTMLButtonElement>, card:TouchDrag['card']) => {
     if (event.pointerType === 'mouse' || !event.isPrimary || inspect) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -344,28 +367,44 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
       if (touch.card === 'stock' ? Math.hypot(dx,dy)<12 : dy>-12) return;
       touch.lifted=true;
       suppressTap.current=true;
-      event.currentTarget.setPointerCapture(event.pointerId);
     }
     setHeldCard({card:touch.card,x:event.clientX,y:event.clientY,width:touch.width});
   };
   const cancelTouch = () => {
     touchDrag.current=null;
+    nextTap.current=null;
     setHeldCard(null);
   };
   const finishTouch = (event:React.PointerEvent<HTMLDivElement>) => {
     const touch = touchDrag.current;
+    const { clientX, clientY, pointerId } = event;
+    const tap = nextTap.current;
+    if (tap?.pointer === pointerId) {
+      nextTap.current = null;
+      if (!touch?.lifted && Math.hypot(clientX - tap.x, clientY - tap.y) < 12 &&
+        document.elementFromPoint(clientX, clientY)?.closest('button') === tap.button) {
+        cancelTouch();
+        suppressTap.current = true;
+        tap.button.click();
+        return;
+      }
+    }
     if (!touch || touch.pointer!==event.pointerId) return;
     cancelTouch();
+    afterDrag.current = touch.lifted && event.pointerType === 'touch';
     if (!touch.lifted || touch.token!==state.token || animating || snap.paused) return;
-    const destination = document.elementFromPoint(event.clientX,event.clientY);
-    if (touch.card==='stock') {
-      if (destination?.closest('[data-hand-seat="0"]')) doDraw();
-    } else if (destination?.closest('[data-play-drop]')) {
-      onCardClick(touch.card,{
-        left:event.clientX-touch.width/2,top:event.clientY-touch.width*.95,
-        width:touch.width,height:touch.width*1.4,
+    const destination = document.elementFromPoint(clientX, clientY);
+    const target = touch.card === 'stock' ? '[data-hand-seat="0"]' : '[data-play-drop]';
+    if (!destination?.closest(target)) return;
+    requestAnimationFrame(() => {
+      const current = ctrl.getSnapshot();
+      if (!rootRef.current || current.state.token !== touch.token || current.paused) return;
+      if (touch.card === 'stock') doDraw();
+      else onCardClick(touch.card, {
+        left: clientX - touch.width / 2, top: clientY - touch.width * .95,
+        width: touch.width, height: touch.width * 1.4,
       });
-    }
+    });
   };
   useEffect(()=>{
     touchDrag.current=null;
@@ -556,7 +595,7 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
         : t('turnOf', { name: nameOf(state.current) });
 
   const n = handIds.length;
-  const minStrip = Math.min(19, cw * 0.24);
+  const minStrip = props.phone ? Math.min(44, cw) : Math.min(19, cw * 0.24);
   const strip = n <= 1 ? cw : Math.max(minStrip, Math.min(cw + 6, railW > 0 ? (railW - cw - 20) / (n - 1) : cw * 0.6));
   const overlap = strip - cw;
   const tabId = focusId !== null && handIds.includes(focusId) ? focusId : (handIds.find((id) => legalIds.has(id)) ?? handIds[0]);
@@ -617,15 +656,24 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
   };
 
   const myTurnRing = activeSeat === 0;
+  const reactionButton = reactionType && snap.reactionWindow && (
+    <button type="button" className="btn reaction-banner react-call" data-reaction={reactionType}
+      aria-label={reactionType==='call' ? t('callLunoNow') : t('catchLunoNow',{name:nameOf(atRisk)})}
+      onClick={reactToCard}>
+      <span>{reactionType==='call' ? 'LUNO!' : t('catchBtn')+' · '+nameOf(atRisk)} <kbd className="hide-touch">L</kbd></span>
+      <WindowMeter {...snap.reactionWindow}/>
+    </button>
+  );
+  const handOverflow = props.phone && n > 1 && cw + (n - 1) * strip + 16 > railW;
 
   return (
     <div
       ref={rootRef}
-      onPointerDownCapture={()=>{suppressTap.current=false}}
+      onPointerDownCapture={startPointer}
       onPointerMove={updateTouch}
       onPointerUp={finishTouch}
       onPointerCancel={cancelTouch}
-      onLostPointerCapture={event=>{if(event.target===event.currentTarget) cancelTouch()}}
+      onLostPointerCapture={event=>{if(event.pointerId===touchDrag.current?.pointer) cancelTouch()}}
       onClickCapture={event=>{
         if (suppressTap.current && event.detail>0) {
           suppressTap.current=false;
@@ -662,7 +710,7 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
           <button type="button" className="btn icon" onClick={props.onHelp} aria-label={t('howto')}>
             <span aria-hidden>?</span>
           </button>
-          <button type="button" className="btn icon" onClick={props.onToggleSound} aria-pressed={settings.sound} aria-label={t('sound')}>
+          <button type="button" className="btn icon sound-toggle" onClick={props.onToggleSound} aria-pressed={settings.sound} aria-label={t('sound')}>
             <span aria-hidden>{settings.sound ? '♪' : '✕'}</span>
           </button>
           <button type="button" className="btn icon" onClick={props.onSettings} aria-label={t('settings')}>
@@ -694,7 +742,7 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
               <button
                 type="button"
                 className={`stock-btn ${canDraw && !humanActions.some(a=>a.type==='play') ? 'needs-draw' : ''}`}
-                draggable={canDraw && !inspect} onDragStart={e=>{drag.current={id:'stock',token:state.token};e.dataTransfer.setData('text/plain','stock')}} onDragEnd={()=>{drag.current=null}}
+                draggable={canDraw && !inspect && !props.phone} onDragStart={e=>{drag.current={id:'stock',token:state.token};e.dataTransfer.setData('text/plain','stock')}} onDragEnd={()=>{drag.current=null}}
                 aria-label={t(canDraw ? 'stockAria' : 'stockAriaOff', { n: stockCount })}
                 aria-disabled={!canDraw}
                 tabIndex={canDraw ? 0 : -1}
@@ -743,14 +791,7 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
           <p className="caption" aria-hidden>
             {lastPlay && actionEvent !== lastPlay && <strong>{logText(lastPlay)} · </strong>}{actionEvent ? logText(actionEvent) : ''}
           </p>
-          {reactionType && snap.reactionWindow && (
-            <button type="button" className="btn reaction-banner react-call" data-reaction={reactionType}
-              aria-label={reactionType==='call' ? t('callLunoNow') : t('catchLunoNow',{name:nameOf(atRisk)})}
-              onClick={reactToCard}>
-              <span>{reactionType==='call' ? 'LUNO!' : t('catchBtn')+' · '+nameOf(atRisk)} <kbd className="hide-touch">L</kbd></span>
-              <WindowMeter {...snap.reactionWindow}/>
-            </button>
-          )}
+          {!props.phone && reactionButton}
           {snap.luno && (
             <div key={snap.luno.n} className="luno-pop" aria-hidden>
               <strong>LUNO!</strong>
@@ -779,7 +820,7 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
           <span className="count">{t('cardsN', { n: countOf(0) })}</span>
         </div>
 
-        <div className={`prompt ${state.current === 0 && !dealing ? 'mine' : ''}`}>
+        <div className={`prompt ${state.current === 0 && !dealing ? 'mine' : ''} ${inspect ? 'inspecting' : ''}`}>
           <div className="prompt-text">
             <span className="prompt-main">{prompt}</span>
             {hint && (
@@ -797,6 +838,7 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
           )}
           <div className="card-study" aria-live="polite"><strong>{cardName(t, study)}</strong><span>{studyText}</span></div>
           <div className="prompt-btns">
+            {props.phone && reactionButton}
             {jump && snap.jumpWindow && (
               <button className="btn accent jump-button" onClick={()=>onCardClick(jump.cardId)}>
                 {t('jumpNow')}
@@ -804,7 +846,7 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
               </button>
             )}
             {state.pendingFour && humanOpen && <><button className="btn" onClick={()=>send({...base,type:'acceptFour'})}>{t('acceptFour')}</button><button className="btn accent" onClick={()=>{if(send({...base,type:'challenge'})) setReview(state.pendingFour)}}>{t('challengeBtn')}</button></>}
-            {mode === 'turbo' && <button className="btn boost-control" type="button" aria-pressed={armed} disabled={!boostReady} onClick={() => {setSel(IDLE); armBoost(armed ? null : state.token);}} title={t('boostPick')}>{t('boostBtn')} ⚡ {state.charge[0]}/2</button>}
+            {mode === 'turbo' && (!props.phone || humanOpen) && <button className="btn boost-control" type="button" aria-pressed={armed} disabled={!boostReady} onClick={() => {setSel(IDLE); armBoost(armed ? null : state.token);}} title={t('boostPick')}>{t('boostBtn')} ⚡ {state.charge[0]}/2</button>}
             {canDraw && (
               <button type="button" className={mustDraw ? "btn primary" : "btn"} onClick={doDraw}>
                 {state.debt ? t('takeDebt',{n:state.debt}) : t('drawCard')} <span className="kbd">D</span>
@@ -825,6 +867,8 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
         </div>
 
         <div className="hand" onPointerLeave={event=>{if(event.pointerType==='mouse'&&!inspect) examine(null)}} data-hand-seat={0} role="group" aria-label={t('handAria', { n: countOf(0) })} onKeyDown={onHandKey}>
+          {props.phone && <span className="hand-card-count" aria-hidden>{t('cardsN', { n: countOf(0) })}</span>}
+          {handOverflow && <span className="hand-scroll-hint">{t('swipeHand')} ↔</span>}
           <div ref={anchorRef} className="hand-anchor me" data-hand-anchor={0} />
           <div className={movingSeats.has(0) ? "rail receiving-hand" : "rail"} ref={railRef} onWheel={e=>{if(e.currentTarget.scrollWidth>e.currentTarget.clientWidth && Math.abs(e.deltaY)>Math.abs(e.deltaX)) e.currentTarget.scrollLeft+=e.deltaY}}>
             <div className="rail-in" style={{ minWidth: n ? cw + (n - 1) * strip : 0 }}>
@@ -841,7 +885,7 @@ function TableView(props: TableProps & { ctrl: MatchController }) {
                   <button
                     key={id}
                     type="button"
-                    draggable={legal && !inspect} onDragStart={e=>{drag.current={id,token:state.token};e.dataTransfer.setData('text/plain',String(id))}} onDragEnd={()=>{drag.current=null}}
+                    draggable={legal && !inspect && !props.phone} onDragStart={e=>{drag.current={id,token:state.token};e.dataTransfer.setData('text/plain',String(id))}} onDragEnd={()=>{drag.current=null}}
                     data-card-id={id}
                     className={`hcard ${hints && legal ? 'legal' : hints && humanOpen ? 'illegal' : ''} ${isSel ? 'selected' : ''} ${isNew ? 'fresh' : ''} ${shakeId === id ? 'shake' : ''}`}
                     style={{

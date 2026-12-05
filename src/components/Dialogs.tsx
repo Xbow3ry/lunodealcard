@@ -4,10 +4,38 @@ import { ActionIcon } from './Art';
 import type { Settings } from '../settings';
 import type { TFn, TKey } from '../i18n';
 
-export function SettingsDialog({ t, settings, onChange, onClose }: { t: TFn; settings: Settings; onChange: (s: Partial<Settings>) => void; onClose: () => void }) {
+export function PhoneDisplayDialog({ t, landscape, rotating, canFullscreen, fullscreenFailed, onLandscape, onContinue }: {
+  t: TFn; landscape: boolean; rotating: boolean; canFullscreen: boolean; fullscreenFailed: boolean; onLandscape: () => void; onContinue: () => void;
+}) {
+  return (
+    <Modal label={t('phoneDisplay')} className="phone-display" onClose={onContinue}>
+      <h2 className="modal-title">{t('phoneDisplay')}</h2>
+      <p>{t(landscape ? 'phoneDisplayWide' : rotating ? 'phoneTurn' : 'phoneDisplayIntro')}</p>
+      {fullscreenFailed && <p className="muted" role="status">{t('fullscreenUnavailable')}</p>}
+      <div className="modal-actions">
+        {!rotating && (canFullscreen || !landscape) && (
+          <button type="button" className="btn primary" onClick={onLandscape}>
+            {t(canFullscreen ? landscape ? 'fullscreen' : 'phoneRotateFullscreen' : 'phoneRotate')}
+          </button>
+        )}
+        <button type="button" className={rotating || (landscape && !canFullscreen) ? 'btn primary' : 'btn'} onClick={onContinue}>
+          {t('phoneContinue')}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+type DisplayControl = { fullscreen: boolean; failed: boolean; toggle: () => void };
+
+export function SettingsDialog({ t, settings, onChange, onClose, display }: { t: TFn; settings: Settings; onChange: (s: Partial<Settings>) => void; onClose: () => void; display?: DisplayControl }) {
   return (
     <Modal label={t('settings')} onClose={onClose} backdropCloses>
       <h2 className="modal-title">{t('settings')}</h2>
+      {display && <div className="set-row">
+        <button type="button" className="btn" onClick={display.toggle}>{t(display.fullscreen ? 'fullscreenExit' : 'fullscreen')}</button>
+        {display.failed && <p className="muted" role="status">{t('fullscreenUnavailable')}</p>}
+      </div>}
       <div className="set-row">
         <span id="lang-l" className="set-label">
           {t('language')}

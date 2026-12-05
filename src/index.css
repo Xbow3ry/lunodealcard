@@ -563,7 +563,7 @@ button { font-family: inherit; color: inherit; }
 .color-picker .swatch-face svg {width:26px;height:26px}
 .color-picker .swatch-name {align-self:center;color:white;background:#211522bb;border-radius:8px;font:700 12px system-ui;padding:1px 7px;margin-bottom:6px}
 .color-picker .modal-actions {margin:2px auto 0}.color-picker .modal-actions:empty{display:none}
-@media (min-width:850px) and (min-height:520px) {
+@media (min-width:850px) and (min-height:520px) and (pointer:fine), (min-width:850px) and (min-height:551px) {
  .table-root {--cw:clamp(78px,min(8.4vw,15.2dvh),152px);--portrait-size:clamp(55px,min(6.5vw,12dvh),118px);--opp-size:clamp(48px,min(5.4vw,10dvh),98px)}
  .board {display:block;position:relative}
  .board .felt {inset:3% 3% 4%}
@@ -594,7 +594,7 @@ button { font-family: inherit; color: inherit; }
  .prompt .prompt-text,.prompt .card-study{flex-basis:100%;padding:0;border:0}.prompt .prompt-hint{display:none}
  .prompt .prompt-btns{flex-wrap:wrap}
 }
-@media(min-width:850px) and (min-height:520px){.board .corner-shoe{left:17%;top:5%}.board .corner-shoe .shoe{transform:perspective(500px) rotateX(30deg) rotateZ(-12deg)}}
+@media (min-width:850px) and (min-height:520px) and (pointer:fine), (min-width:850px) and (min-height:551px){.board .corner-shoe{left:17%;top:5%}.board .corner-shoe .shoe{transform:perspective(500px) rotateX(30deg) rotateZ(-12deg)}}
 
 .prepare-call {background:#563048;color:#ffdf77;font-weight:900}.prepare-call[aria-pressed=true]{background:#ffe18a;color:#352336}
 
