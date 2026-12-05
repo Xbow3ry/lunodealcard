@@ -6,7 +6,7 @@
 
 Я собрал карточный стол для коротких партий. Обычно начинаю с дуэли, а когда хочется чуть больше хаоса, включаю перехват или захожу в Турбо.
 
-[![Web](https://img.shields.io/badge/platform-Web-black?style=flat-square)](https://maks3592.github.io/lunodealcard/)
+[![Web](https://img.shields.io/badge/platform-Web-black?style=flat-square)](https://xbow3ry.github.io/lunodealcard/)
 [![React](https://img.shields.io/badge/React-19-black?style=flat-square&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-black?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Offline](https://img.shields.io/badge/игра-без_интернета-black?style=flat-square)](#как-запустить)
@@ -17,15 +17,15 @@
 
 <br>
 
-[**Играть в браузере**](https://maks3592.github.io/lunodealcard/) · [Скачать HTML](https://github.com/maks3592/lunodealcard/releases/latest) · [Как запустить](#как-запустить) · [Режимы](#за-какой-стол-сесть) · [Управление](#управление) · [Исходники](#исходники)
+[**Играть в браузере**](https://xbow3ry.github.io/lunodealcard/) · [Скачать HTML](https://github.com/Xbow3ry/lunodealcard/releases/latest) · [Как запустить](#как-запустить) · [Режимы](#за-какой-стол-сесть) · [Управление](#управление) · [Исходники](#исходники)
 
 </div>
 
 ## Как запустить
 
-Чтобы сыграть сразу [откройте LunoDealCard](https://maks3592.github.io/lunodealcard/) и выберите режим. Сайт обновляется после пуша в `main`. Статус публикации виден в [GitHub Actions](https://github.com/maks3592/lunodealcard/actions/workflows/pages.yml).
+Чтобы сыграть сразу [откройте LunoDealCard](https://xbow3ry.github.io/lunodealcard/) и выберите режим. Сайт обновляется после пуша в `main`. Статус публикации виден в [GitHub Actions](https://github.com/Xbow3ry/lunodealcard/actions/workflows/pages.yml).
 
-Для игры без интернета скачайте файл `lunodealcard.html` из [Releases](https://github.com/maks3592/lunodealcard/releases/latest) и откройте его в браузере. Карты, звуки и музыка встроены в этот файл. Сервер и аккаунт для партии не нужны.
+Для игры без интернета скачайте файл `lunodealcard.html` из [Releases](https://github.com/Xbow3ry/lunodealcard/releases/latest) и откройте его в браузере. Карты, звуки и музыка встроены в этот файл. Сервер и аккаунт для партии не нужны.
 
 <div align="center">
   <img src="docs/menu.png" alt="Главное меню с четырьмя режимами" width="420">
