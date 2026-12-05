@@ -9,7 +9,6 @@
 [![Web](https://img.shields.io/badge/platform-Web-black?style=flat-square)](https://maks3592.github.io/lunodealcard/)
 [![React](https://img.shields.io/badge/React-19-black?style=flat-square&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-black?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-
 [![Offline](https://img.shields.io/badge/игра-без_интернета-black?style=flat-square)](#как-запустить)
 
 <br>
